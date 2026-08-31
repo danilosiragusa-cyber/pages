@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sincronizzazione PayPal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #16202e;
+    --ink-2: #5a6779;
+    --rule: #dce1e8;
+    --paper: #ffffff;
+    --panel: #f4f6f9;
+    --blue: #003087;
+    --amber: #8a5200;
+    --amber-bg: #fdf6e9;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .wrap {
+    max-width: 46rem;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+  }
+
+  /* ---- intestazione ---- */
+
+  .intro {
+    border-left: 3px solid var(--blue);
+    padding-left: 1.25rem;
+    margin-bottom: 3rem;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    margin: 0 0 0.5rem;
+    line-height: 1.2;
+  }
+
+  .intro p {
+    margin: 0;
+    color: var(--ink-2);
+    max-width: 36rem;
+  }
+
+  /* ---- sezioni ---- */
+
+  section {
+    border-top: 1px solid var(--rule);
+    padding-top: 1.5rem;
+    margin-top: 2.5rem;
+  }
+
+  h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0 0 1rem;
+  }
+
+  p { margin: 0 0 1rem; max-width: 36rem; }
+
+  p:last-child { margin-bottom: 0; }
+
+  /* ---- elenco variabili ---- */
+
+  dl { margin: 0; }
+
+  .var {
+    display: grid;
+    grid-template-columns: 15rem 1fr;
+    gap: 0 1.25rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--rule);
+    align-items: baseline;
+  }
+
+  .var:last-child { border-bottom: 0; }
+
+  dt {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.8125rem;
+    color: var(--blue);
+    word-break: break-all;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 0.9375rem;
+  }
+
+  @media (max-width: 34rem) {
+    .var { grid-template-columns: 1fr; gap: 0.2rem; }
+  }
+
+  /* ---- comandi ---- */
+
+  pre {
+    background: var(--panel);
+    border-radius: 4px;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    margin: 0 0 0.75rem;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.8125rem;
+    line-height: 1.75;
+    color: var(--ink);
+  }
+
+  pre .c { color: var(--ink-2); }
+
+  code {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.875em;
+    background: var(--panel);
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+  }
+
+  /* ---- diagnostica ---- */
+
+  .sintomo {
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .sintomo:last-child { border-bottom: 0; }
+
+  .sintomo b {
+    font-weight: 500;
+    display: block;
+    margin-bottom: 0.15rem;
+  }
+
+  .sintomo span {
+    color: var(--ink-2);
+    display: block;
+    max-width: 36rem;
+  }
+
+  /* ---- avviso ---- */
+
+  .avviso {
+    background: var(--amber-bg);
+    border-left: 3px solid var(--amber);
+    padding: 0.9rem 1.1rem;
+    border-radius: 0 4px 4px 0;
+  }
+
+  .avviso p { color: var(--amber); margin: 0; }
+
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rule);
+    color: var(--ink-2);
+    font-size: 0.875rem;
+  }
+
+  a { color: var(--blue); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="intro">
+    <h1>Sincronizzazione PayPal</h1>
+    <p>Questa app non ha un'interfaccia. Espone solo le credenziali Admin API
+       che lo script <code>paypal-tracking.js</code> usa per leggere gli ordini
+       spediti e inviarne il tracking a PayPal.</p>
+  </div>
+
+  <section>
+    <h2>Cosa fa lo script</h2>
+    <p>Ogni ora legge gli ordini pagati via PayPal e già spediti, ricava il
+       <code>capture_id</code> dalla transazione, e comunica a PayPal il numero
+       di spedizione e il corriere. Serve a sbloccare i fondi trattenuti e a
+       mantenere la Seller Protection quando arriva una contestazione per merce
+       non ricevuta.</p>
+    <p>Gli ordini già inviati vengono marcati con il metafield
+       <code>custom.paypal_tracking</code>, quindi nessun ordine viene
+       processato due volte. Sostituisce l'app Synctrack.</p>
+  </section>
+
+  <section>
+    <h2>Credenziali di questa app</h2>
+    <p>Le trovi in questa stessa app, sotto Configurazione &rsaquo; Credenziali
+       Admin API. Vanno copiate nei secret del repository GitHub.</p>
+    <dl>
+      <div class="var">
+        <dt>SHOPIFY_CLIENT_ID_AM</dt>
+        <dd>Client ID dell'app installata su airsoftmania</dd>
+      </div>
+      <div class="var">
+        <dt>SHOPIFY_CLIENT_SECRET_AM</dt>
+        <dd>Client secret corrispondente</dd>
+      </div>
+      <div class="var">
+        <dt>SHOPIFY_CLIENT_ID_VIPER</dt>
+        <dd>Client ID dell'app installata su vipertactical</dd>
+      </div>
+      <div class="var">
+        <dt>SHOPIFY_CLIENT_SECRET_VIPER</dt>
+        <dd>Client secret corrispondente</dd>
+      </div>
+      <div class="var">
+        <dt>PAYPAL_CLIENT_ID</dt>
+        <dd>Da developer.paypal.com, scheda Live, account Vikkin</dd>
+      </div>
+      <div class="var">
+        <dt>PAYPAL_SECRET</dt>
+        <dd>Stessa pagina, va rivelato con Show</dd>
+      </div>
+    </dl>
+    <p>Il conto PayPal è unico per entrambi i negozi
+       (<code>VR4EE6XY5Q23L</code>), quindi le ultime due valgono per tutti e
+       due.</p>
+  </section>
+
+  <section>
+    <h2>Permessi necessari</h2>
+    <p>L'app deve avere <code>read_orders</code> e <code>write_orders</code>.
+       Il primo per leggere ordini e transazioni, il secondo per scrivere il
+       metafield che segna l'ordine come sincronizzato.</p>
+    <div class="avviso">
+      <p>Senza <code>read_orders</code> la query non dà errore: restituisce
+         zero ordini. Se un negozio riporta nessun ordine da sincronizzare
+         mentre sai che ci sono spedizioni recenti, controlla gli scope prima
+         del codice.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Comandi</h2>
+    <pre><span class="c"># prova a vuoto su entrambi i negozi, ultima settimana</span>
+node paypal-tracking.js --ore 168
+
+<span class="c"># prova a vuoto su un negozio solo</span>
+node paypal-tracking.js --negozio viper
+
+<span class="c"># invio reale, un ordine soltanto</span>
+node paypal-tracking.js --negozio am --limite 1 --esegui</pre>
+    <p>Senza <code>--esegui</code> lo script non scrive nulla, né su PayPal né
+       su Shopify.</p>
+  </section>
+
+  <section>
+    <h2>Se qualcosa non torna</h2>
+    <div class="sintomo">
+      <b>PayPal risponde 403</b>
+      <span>All'app PayPal manca la feature Transaction Search. Si abilita
+        dalla pagina di dettaglio dell'app su developer.paypal.com.</span>
+    </div>
+    <div class="sintomo">
+      <b>Zero ordini da sincronizzare</b>
+      <span>Quasi sempre lo scope <code>read_orders</code> mancante. In
+        alternativa la finestra temporale è troppo stretta: prova
+        <code>--ore 168</code>.</span>
+    </div>
+    <div class="sintomo">
+      <b>Corriere segnalato come OTHER</b>
+      <span>Il nome che arriva da Shopify non è nella mappa dei corrieri.
+        PayPal accetta comunque il tracking, ma non lo segue in automatico.
+        Il nome esatto compare nel log della prova a vuoto.</span>
+    </div>
+    <div class="sintomo">
+      <b>Ordine saltato per merchant_id diverso</b>
+      <span>Le credenziali PayPal sono di un conto che non è quello Vikkin.
+        Rigenerale dall'account giusto.</span>
+    </div>
+  </section>
+
+  <footer>
+    Codice e log delle esecuzioni nel repository GitHub del progetto.
+  </footer>
+
+</div>
+</body>
+</html>
